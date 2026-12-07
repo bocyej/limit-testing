@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager / build output
+.build/
+build/
+.swiftpm/
+*.app
+*.dmg
+*.zip
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Editor
+.vscode/
+
+# Local credentials / env
+.env
+.env.*
+.credentials.json
