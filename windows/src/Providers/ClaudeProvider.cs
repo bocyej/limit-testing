@@ -12,7 +12,7 @@ sealed record ClaudeCredentials(string AccessToken, DateTimeOffset? ExpiresAt, s
     public bool IsExpired => ExpiresAt is not null && ExpiresAt <= DateTimeOffset.UtcNow.AddSeconds(30);
 }
 
-sealed class ClaudeProvider
+sealed class ClaudeProvider : IUsageProvider
 {
     private const string BaseUrl = "https://api.anthropic.com/api/oauth/";
     private const string BetaHeader = "oauth-2025-04-20";
@@ -30,6 +30,8 @@ sealed class ClaudeProvider
             return Path.Combine(folder, ".credentials.json");
         }
     }
+
+    public Task<bool> HasCredentialsAsync() => Task.FromResult(File.Exists(CredentialsPath));
 
     public async Task<ProviderSnapshot> FetchAsync()
     {
@@ -116,6 +118,7 @@ static class ClaudeParser
             PlanName(profile, credentials),
             renewal is { } r ? new DateTile("Renews on", r.Date, r.IsEstimate) : null,
             meters,
+            Array.Empty<InfoRow>(),
             OfferScanner.Find(new JsonNode?[] { usage, profile }, now),
             now);
     }

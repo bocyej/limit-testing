@@ -20,6 +20,10 @@ windows/obj/
 .vs/
 *.user
 
+# Fonts downloaded at build time
+Resources/Fonts/
+windows/Fonts/
+
 # Editor
 .vscode/
 

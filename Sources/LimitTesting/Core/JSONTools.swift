@@ -21,9 +21,14 @@ enum JSONTools {
 
     static func object(from data: Data) throws -> [String: Any] {
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw UsageClientError.invalidResponse
+            throw HTTPError.invalidResponse
         }
         return object
+    }
+
+    static func readObject(at url: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? object(from: data)
     }
 
     static func date(from value: Any?) -> Date? {
@@ -44,6 +49,13 @@ enum JSONTools {
         }
         if let string = value as? String {
             return Double(string)
+        }
+        return nil
+    }
+
+    static func bool(_ value: Any?) -> Bool? {
+        if let number = value as? NSNumber, isBool(number) {
+            return number.boolValue
         }
         return nil
     }
@@ -88,8 +100,8 @@ enum JSONTools {
     }
 
     private static func parseISO(_ string: String) -> Date? {
-        if let date = fractionalFormatter.date(from: string) ?? plainFormatter.date(from: string) {
-            return date
+        if let parsed = fractionalFormatter.date(from: string) ?? plainFormatter.date(from: string) {
+            return parsed
         }
         let withoutFraction = string.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
         return plainFormatter.date(from: withoutFraction) ?? dateOnlyFormatter.date(from: string)

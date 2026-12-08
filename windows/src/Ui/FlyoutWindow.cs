@@ -11,11 +11,11 @@ namespace LimitTesting;
 
 sealed class FlyoutWindow : Window
 {
-    private const double PanelWidth = 540;
+    private const double PanelWidth = 580;
     private const double EdgeGap = 12;
 
     private readonly UsageStore store;
-    private readonly Action exit;
+    private readonly PanelActions actions;
     private readonly StackPanel host = new();
     private readonly Border frame;
     private readonly TranslateTransform slide = new();
@@ -24,7 +24,12 @@ sealed class FlyoutWindow : Window
     public FlyoutWindow(UsageStore store, Action exit)
     {
         this.store = store;
-        this.exit = exit;
+        actions = new PanelActions(
+            id => store.Select(id),
+            id => _ = store.RefreshAsync(id),
+            () => _ = store.RefreshAllAsync(),
+            OpenInBrowser,
+            exit);
 
         Title = AppInfo.Name;
         WindowStyle = WindowStyle.None;
@@ -34,14 +39,18 @@ sealed class FlyoutWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = PanelWidth;
         SizeToContent = SizeToContent.Height;
-        FontFamily = Theme.Font;
+        Background = Theme.Background;
+        Foreground = Theme.Ink;
+        FontFamily = Theme.Label;
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 
         frame = new Border
         {
+            BorderBrush = Theme.Edge,
             BorderThickness = new Thickness(1),
+            Padding = new Thickness(12),
             Child = host,
             RenderTransform = slide
         };
@@ -91,17 +100,7 @@ sealed class FlyoutWindow : Window
         LastHiddenUtc = DateTime.UtcNow;
     }
 
-    private void Render()
-    {
-        var palette = Palette.Current;
-        Background = palette.Surface;
-        Foreground = palette.Text;
-        frame.BorderBrush = palette.Line;
-        PanelBuilder.Build(host, palette, store, DateTimeOffset.Now,
-            () => _ = store.RefreshAsync(),
-            () => OpenInBrowser(ProviderMessages.ChatUrl),
-            exit);
-    }
+    private void Render() => PanelBuilder.Build(host, store, DateTimeOffset.Now, actions);
 
     private void PlaceAboveTray()
     {
@@ -132,10 +131,26 @@ sealed class FlyoutWindow : Window
         {
             HidePanel();
             e.Handled = true;
+            return;
         }
-        else if (e.Key == Key.R && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        if (e.Key == Key.R && store.Selected is ProviderId selected)
         {
-            _ = store.RefreshAsync();
+            _ = store.RefreshAsync(selected);
+            e.Handled = true;
+            return;
+        }
+        var index = e.Key switch
+        {
+            Key.D1 or Key.NumPad1 => 0,
+            Key.D2 or Key.NumPad2 => 1,
+            Key.D3 or Key.NumPad3 => 2,
+            Key.D4 or Key.NumPad4 => 3,
+            _ => -1
+        };
+        if (index >= 0 && index < store.Available.Count)
+        {
+            store.Select(store.Available[index]);
             e.Handled = true;
         }
     }

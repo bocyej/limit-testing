@@ -9,6 +9,9 @@ static class Format
     public static string Percent(double value) =>
         $"{Math.Round(value, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%";
 
+    public static string Remaining(double utilization) =>
+        $"{Math.Round(Math.Max(0, 100 - utilization), MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}% left";
+
     public static string Countdown(DateTimeOffset to, DateTimeOffset now)
     {
         var seconds = Math.Max(0, (int)(to - now).TotalSeconds);
@@ -37,13 +40,8 @@ static class Format
     public static string MonthDay(DateTimeOffset date) =>
         date.ToLocalTime().ToString("MMM d", CultureInfo.CurrentCulture);
 
-    public static string DaysUntil(DateTimeOffset date, DateTimeOffset now)
-    {
-        var days = (date.ToLocalTime().Date - now.ToLocalTime().Date).Days;
-        if (days < 1) return "today";
-        if (days == 1) return "tomorrow";
-        return $"in {days} days";
-    }
+    public static int DaysRemaining(DateTimeOffset date, DateTimeOffset now) =>
+        Math.Max(0, (date.ToLocalTime().Date - now.ToLocalTime().Date).Days);
 
     public static string Relative(DateTimeOffset date, DateTimeOffset now)
     {
@@ -60,4 +58,7 @@ static class Format
             .Select(word => char.ToUpperInvariant(word[0]) + word[1..]);
         return string.Join(' ', parts);
     }
+
+    public static string Number(double value) =>
+        value.ToString("0.##", CultureInfo.CurrentCulture);
 }

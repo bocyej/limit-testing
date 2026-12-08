@@ -1,19 +1,7 @@
 import AppKit
-import SwiftUI
-
-struct MenuBarLabel: View {
-    let store: UsageStore
-
-    var body: some View {
-        Image(nsImage: RobotIcon.image)
-            .accessibilityLabel(AppInfo.name)
-    }
-}
 
 enum RobotIcon {
-    static let image = make()
-
-    private static func make() -> NSImage {
+    static let menuBarImage: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
             NSColor.black.setStroke()
 
@@ -42,7 +30,7 @@ enum RobotIcon {
         image.isTemplate = true
         image.accessibilityDescription = AppInfo.name
         return image
-    }
+    }()
 
     private static func stroke(_ path: NSBezierPath) {
         path.lineWidth = 1.4

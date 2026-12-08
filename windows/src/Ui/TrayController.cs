@@ -12,7 +12,6 @@ sealed class TrayController : IDisposable
     private readonly Action exit;
     private System.Drawing.Icon? currentIcon;
     private IntPtr currentHandle;
-    private string? currentKey;
     private bool disposed;
 
     public TrayController(UsageStore store, Action exit)
@@ -32,13 +31,14 @@ sealed class TrayController : IDisposable
         UpdateIcon();
         icon.Visible = true;
         SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
+        store.Changed += UpdateTooltip;
     }
 
     private ContextMenuStrip BuildMenu()
     {
         var menu = new ContextMenuStrip();
         menu.Items.Add($"Open {AppInfo.Name}", null, (_, _) => panel.ShowPanel());
-        menu.Items.Add("Refresh now", null, (_, _) => _ = store.RefreshAsync());
+        menu.Items.Add("Refresh now", null, (_, _) => _ = store.RefreshAllAsync());
         var startItem = new ToolStripMenuItem("Start with Windows")
         {
             CheckOnClick = true,
@@ -56,27 +56,25 @@ sealed class TrayController : IDisposable
     {
         if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
         {
-            panel.Dispatcher.InvokeAsync(() =>
-            {
-                currentKey = null;
-                UpdateIcon();
-            });
+            panel.Dispatcher.InvokeAsync(UpdateIcon);
         }
     }
 
     private void UpdateIcon()
     {
         if (disposed) return;
-        var light = Settings.TaskbarUsesLightTheme;
-        var key = light.ToString();
-        if (key == currentKey) return;
-        var next = TrayIcons.Robot(light, out var handle);
+        var next = TrayIcons.Robot(Settings.TaskbarUsesLightTheme, out var handle);
         icon.Icon = next;
         currentIcon?.Dispose();
         if (currentHandle != IntPtr.Zero) Native.DestroyIcon(currentHandle);
         currentIcon = next;
         currentHandle = handle;
-        currentKey = key;
+    }
+
+    private void UpdateTooltip()
+    {
+        if (disposed) return;
+        icon.Text = store.TooltipText();
     }
 
     public void Dispose()
@@ -84,6 +82,7 @@ sealed class TrayController : IDisposable
         if (disposed) return;
         disposed = true;
         SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
+        store.Changed -= UpdateTooltip;
         icon.Visible = false;
         icon.Dispose();
         currentIcon?.Dispose();

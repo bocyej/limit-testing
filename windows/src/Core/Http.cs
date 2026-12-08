@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
@@ -42,6 +43,24 @@ static class Http
 
     public static Task<JsonObject> GetAsync(string url, IReadOnlyDictionary<string, string> headers) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Get, url), headers);
+
+    public static Task<JsonObject> PostJsonAsync(string url, IReadOnlyDictionary<string, string> headers, JsonObject body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
+        };
+        return SendAsync(request, headers);
+    }
+
+    public static Task<JsonObject> PostFormAsync(string url, IReadOnlyDictionary<string, string> form)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new FormUrlEncodedContent(form)
+        };
+        return SendAsync(request, new Dictionary<string, string>());
+    }
 
     private static async Task<JsonObject> SendAsync(HttpRequestMessage request, IReadOnlyDictionary<string, string> headers)
     {

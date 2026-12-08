@@ -1,128 +1,214 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace LimitTesting;
 
-sealed class Palette
-{
-    public required SolidColorBrush Surface { get; init; }
-    public required SolidColorBrush Card { get; init; }
-    public required SolidColorBrush Text { get; init; }
-    public required SolidColorBrush TextSecondary { get; init; }
-    public required SolidColorBrush Line { get; init; }
-    public required SolidColorBrush Track { get; init; }
-    public required SolidColorBrush Accent { get; init; }
-    public required SolidColorBrush OnAccent { get; init; }
-    public required SolidColorBrush Badge { get; init; }
-    public required SolidColorBrush BadgeText { get; init; }
-    public required SolidColorBrush Success { get; init; }
-    public required SolidColorBrush SuccessFill { get; init; }
-    public required SolidColorBrush SuccessLine { get; init; }
-    public required SolidColorBrush Warn { get; init; }
-    public required SolidColorBrush Stop { get; init; }
-
-    public static Palette Current
-    {
-        get
-        {
-            var palette = Settings.TaskbarUsesLightTheme ? Light : Dark;
-            var accent = Settings.AccentColor;
-            if (accent is not { } color) return palette;
-            return palette.WithBadge(Theme.Solid(color.R, color.G, color.B, 0x26), Theme.Solid(color.R, color.G, color.B));
-        }
-    }
-
-    private Palette WithBadge(SolidColorBrush badge, SolidColorBrush badgeText) => new()
-    {
-        Surface = Surface,
-        Card = Card,
-        Text = Text,
-        TextSecondary = TextSecondary,
-        Line = Line,
-        Track = Track,
-        Accent = Accent,
-        OnAccent = OnAccent,
-        Badge = badge,
-        BadgeText = badgeText,
-        Success = Success,
-        SuccessFill = SuccessFill,
-        SuccessLine = SuccessLine,
-        Warn = Warn,
-        Stop = Stop
-    };
-
-    public static readonly Palette Light = new()
-    {
-        Surface = Theme.Solid(0xF3, 0xF3, 0xF3),
-        Card = Theme.Solid(0xFB, 0xFB, 0xFB),
-        Text = Theme.Solid(0x1A, 0x1A, 0x1A),
-        TextSecondary = Theme.Solid(0x5C, 0x5C, 0x5C),
-        Line = Theme.Solid(0x00, 0x00, 0x00, 0x14),
-        Track = Theme.Solid(0x00, 0x00, 0x00, 0x17),
-        Accent = Theme.Solid(0x00, 0x5F, 0xB8),
-        OnAccent = Theme.Solid(0xFF, 0xFF, 0xFF),
-        Badge = Theme.Solid(0x00, 0x5F, 0xB8, 0x26),
-        BadgeText = Theme.Solid(0x00, 0x5F, 0xB8),
-        Success = Theme.Solid(0x0F, 0x7B, 0x0F),
-        SuccessFill = Theme.Solid(0x0F, 0x7B, 0x0F, 0x1F),
-        SuccessLine = Theme.Solid(0x0F, 0x7B, 0x0F, 0x4D),
-        Warn = Theme.Solid(0x9D, 0x5D, 0x00),
-        Stop = Theme.Solid(0xC4, 0x2B, 0x1C)
-    };
-
-    public static readonly Palette Dark = new()
-    {
-        Surface = Theme.Solid(0x20, 0x20, 0x20),
-        Card = Theme.Solid(0x2B, 0x2B, 0x2B),
-        Text = Theme.Solid(0xFF, 0xFF, 0xFF),
-        TextSecondary = Theme.Solid(0xC5, 0xC5, 0xC5),
-        Line = Theme.Solid(0xFF, 0xFF, 0xFF, 0x14),
-        Track = Theme.Solid(0xFF, 0xFF, 0xFF, 0x1F),
-        Accent = Theme.Solid(0x4C, 0xC2, 0xFF),
-        OnAccent = Theme.Solid(0x00, 0x00, 0x00),
-        Badge = Theme.Solid(0x4C, 0xC2, 0xFF, 0x26),
-        BadgeText = Theme.Solid(0x4C, 0xC2, 0xFF),
-        Success = Theme.Solid(0x6C, 0xCB, 0x5F),
-        SuccessFill = Theme.Solid(0x6C, 0xCB, 0x5F, 0x1F),
-        SuccessLine = Theme.Solid(0x6C, 0xCB, 0x5F, 0x4D),
-        Warn = Theme.Solid(0xFF, 0xB3, 0x40),
-        Stop = Theme.Solid(0xFF, 0x6B, 0x5E)
-    };
-
-    public SolidColorBrush For(UsageLevel level) => level switch
-    {
-        UsageLevel.Critical => Stop,
-        UsageLevel.High => Warn,
-        _ => Accent
-    };
-}
-
 static class Theme
 {
-    public static readonly FontFamily Font = new("Segoe UI Variable Text, Segoe UI");
+    public static readonly SolidColorBrush Background = Solid(0x0A, 0x0A, 0x0B);
+    public static readonly SolidColorBrush Edge = Solid(0x2A, 0x2A, 0x2D);
+    public static readonly SolidColorBrush Tile = Solid(0x1C, 0x1C, 0x1E);
+    public static readonly SolidColorBrush TileRaised = Solid(0x26, 0x26, 0x28);
+    public static readonly SolidColorBrush Ink = Solid(0xF5, 0xF5, 0xF7);
+    public static readonly SolidColorBrush InkSoft = Solid(0xD6, 0xD6, 0xDA);
+    public static readonly SolidColorBrush Dim = Solid(0x9A, 0x9A, 0xA0);
+    public static readonly SolidColorBrush Faint = Solid(0x6C, 0x6C, 0x72);
+    public static readonly SolidColorBrush Go = Solid(0x30, 0xD1, 0x58);
+    public static readonly SolidColorBrush Warn = Solid(0xFF, 0xB3, 0x40);
+    public static readonly SolidColorBrush Stop = Solid(0xFF, 0x45, 0x3A);
+
+    public static readonly FontFamily Display = new(new Uri("pack://application:,,,/"), "./Fonts/#Space Mono, Consolas");
+    public static readonly FontFamily Label = new("Segoe UI Variable Text, Segoe UI");
     public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    public const double RemainderOpacity = 0.32;
 
     public static readonly ControlTemplate ButtonTemplate = (ControlTemplate)XamlReader.Parse(
         "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
         "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
         "<Border x:Name='Chrome' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' " +
-        "BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='4' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>" +
+        "BorderThickness='{TemplateBinding BorderThickness}' CornerRadius='10' Padding='{TemplateBinding Padding}' SnapsToDevicePixels='True'>" +
         "<ContentPresenter HorizontalAlignment='{TemplateBinding HorizontalContentAlignment}' VerticalAlignment='{TemplateBinding VerticalContentAlignment}'/>" +
         "</Border>" +
         "<ControlTemplate.Triggers>" +
-        "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Chrome' Property='Opacity' Value='0.9'/></Trigger>" +
-        "<Trigger Property='IsPressed' Value='True'><Setter TargetName='Chrome' Property='Opacity' Value='0.75'/></Trigger>" +
-        "<Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Chrome' Property='BorderThickness' Value='2'/></Trigger>" +
+        "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Chrome' Property='Opacity' Value='0.88'/></Trigger>" +
+        "<Trigger Property='IsPressed' Value='True'><Setter TargetName='Chrome' Property='Opacity' Value='0.72'/></Trigger>" +
+        "<Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Chrome' Property='BorderBrush' Value='#30D158'/></Trigger>" +
         "</ControlTemplate.Triggers>" +
         "</ControlTemplate>");
 
-    public static SolidColorBrush Solid(byte r, byte g, byte b, byte a = 0xFF)
+    public static SolidColorBrush For(UsageLevel level) => level switch
     {
-        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        UsageLevel.Critical => Stop,
+        UsageLevel.High => Warn,
+        _ => Go
+    };
+
+    public static SolidColorBrush WithOpacity(SolidColorBrush brush, double opacity)
+    {
+        var color = brush.Color;
+        var result = new SolidColorBrush(Color.FromArgb((byte)Math.Round(opacity * 255), color.R, color.G, color.B));
+        result.Freeze();
+        return result;
+    }
+
+    private static SolidColorBrush Solid(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
         brush.Freeze();
+        return brush;
+    }
+}
+
+static class Kit
+{
+    public static Border Tile(UIElement child, Brush? background = null) => new()
+    {
+        Background = background ?? Theme.Tile,
+        CornerRadius = new CornerRadius(16),
+        Padding = new Thickness(14, 11, 14, 11),
+        Child = child
+    };
+
+    public static TextBlock Caps(string text, Brush? color = null, double size = 11.5) => new()
+    {
+        Text = text.ToUpperInvariant(),
+        FontFamily = Theme.Label,
+        FontSize = size,
+        FontWeight = FontWeights.Medium,
+        Foreground = color ?? Theme.Dim,
+        TextTrimming = TextTrimming.CharacterEllipsis
+    };
+
+    public static TextBlock Display(string text, double size, Brush? color = null) => new()
+    {
+        Text = text,
+        FontFamily = Theme.Display,
+        FontWeight = FontWeights.Bold,
+        FontSize = size,
+        Foreground = color ?? Theme.Ink,
+        TextTrimming = TextTrimming.CharacterEllipsis
+    };
+
+    public static TextBlock Body(string text, double size = 12.5, Brush? color = null) => new()
+    {
+        Text = text,
+        FontFamily = Theme.Label,
+        FontSize = size,
+        Foreground = color ?? Theme.InkSoft,
+        TextWrapping = TextWrapping.Wrap
+    };
+
+    public static Button Pill(string text, bool primary, Action onClick)
+    {
+        var button = new Button
+        {
+            Template = Theme.ButtonTemplate,
+            Content = new TextBlock
+            {
+                Text = text.ToUpperInvariant(),
+                FontFamily = Theme.Label,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold
+            },
+            Background = primary ? Theme.Ink : Theme.Tile,
+            Foreground = primary ? Theme.Background : Theme.Ink,
+            BorderBrush = Brushes.Transparent,
+            BorderThickness = new Thickness(1.5),
+            Padding = new Thickness(18, 0, 18, 0),
+            Height = 40,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Cursor = System.Windows.Input.Cursors.Hand,
+            FocusVisualStyle = null
+        };
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
+    public static Grid Columns(params GridLength[] widths)
+    {
+        var grid = new Grid();
+        foreach (var width in widths) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+        return grid;
+    }
+
+    public static T Place<T>(T element, int column, int columnSpan = 1, int row = 0) where T : UIElement
+    {
+        Grid.SetColumn(element, column);
+        Grid.SetColumnSpan(element, columnSpan);
+        Grid.SetRow(element, row);
+        return element;
+    }
+
+    public static UIElement DashedTile(UIElement child, SolidColorBrush tint) => new Grid
+    {
+        Children =
+        {
+            new Rectangle
+            {
+                RadiusX = 16,
+                RadiusY = 16,
+                Fill = Theme.WithOpacity(tint, 0.08),
+                Stroke = Theme.WithOpacity(tint, 0.55),
+                StrokeThickness = 1.5,
+                StrokeDashArray = new DoubleCollection { 3, 2.5 }
+            },
+            new Border { Padding = new Thickness(14, 11, 14, 11), Child = child }
+        }
+    };
+}
+
+sealed class DottedBar : FrameworkElement
+{
+    private const double Spacing = 5;
+    private const double Radius = 1.05;
+    private static readonly Dictionary<Color, Brush> DotBrushes = new();
+
+    private readonly double fraction;
+    private readonly SolidColorBrush fill;
+    private readonly Brush dots;
+
+    public DottedBar(double fraction, SolidColorBrush tint, double height)
+    {
+        this.fraction = Math.Clamp(fraction, 0, 1);
+        fill = tint;
+        dots = DotBrush(tint.Color);
+        Height = height;
+        SnapsToDevicePixels = true;
+    }
+
+    protected override void OnRender(DrawingContext context)
+    {
+        var width = ActualWidth;
+        var filled = width * fraction;
+        if (width - filled > 0) context.DrawRectangle(dots, null, new Rect(filled, 0, width - filled, ActualHeight));
+        if (filled > 0) context.DrawRectangle(fill, null, new Rect(0, 0, filled, ActualHeight));
+    }
+
+    private static Brush DotBrush(Color color)
+    {
+        if (DotBrushes.TryGetValue(color, out var cached)) return cached;
+        var faded = new SolidColorBrush(Color.FromArgb((byte)Math.Round(Theme.RemainderOpacity * 255), color.R, color.G, color.B));
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, Spacing, Spacing))));
+        drawing.Children.Add(new GeometryDrawing(faded, null, new EllipseGeometry(new Point(Spacing / 2, Spacing / 2), Radius, Radius)));
+        var brush = new DrawingBrush(drawing)
+        {
+            TileMode = TileMode.Tile,
+            Viewport = new Rect(0, 0, Spacing, Spacing),
+            ViewportUnits = BrushMappingMode.Absolute,
+            Viewbox = new Rect(0, 0, Spacing, Spacing),
+            ViewboxUnits = BrushMappingMode.Absolute,
+            Stretch = Stretch.None
+        };
+        brush.Freeze();
+        DotBrushes[color] = brush;
         return brush;
     }
 }

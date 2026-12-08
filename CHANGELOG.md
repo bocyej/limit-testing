@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.0.0] - 2026-12-08
+### Added
+- ChatGPT (Codex), Gemini (Gemini CLI) and Copilot tabs, alongside Claude
+- Tabs only for signed-in services, remembered between launches; Cmd/Ctrl+1 to 4 switch tabs
+- Open button for each service's chat
+- "Usage not reported" and "No AI tools found" screens
+- Space Mono font, downloaded at build time, with a fallback
+- Windows tray tooltip lists each service's usage
+### Changed
+- New dark design on Mac and Windows: tiles, dotted progress bars, uppercase labels
+- Renewal shows as "Renews on" and "Days remaining" tiles
+- Each service refreshes on its own
+### Removed
+- Light theme and taskbar-matched panel on Windows
+
 ## [1.1.0] - 2026-12-07
 ### Added
 - Create Windows equivalent

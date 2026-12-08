@@ -13,6 +13,8 @@ sealed record Meter(string Id, string Title, double Utilization, DateTimeOffset?
     public double Fraction => Math.Clamp(Utilization / 100, 0, 1);
 }
 
+sealed record InfoRow(string Id, string Title, string Value);
+
 sealed record DateTile(string Label, DateTimeOffset Date, bool IsEstimate);
 
 sealed record Offer(string Id, string Title, string? Detail, DateTimeOffset? ExpiresAt);
@@ -21,8 +23,12 @@ sealed record ProviderSnapshot(
     string? Plan,
     DateTile? DateTile,
     IReadOnlyList<Meter> Meters,
+    IReadOnlyList<InfoRow> InfoRows,
     IReadOnlyList<Offer> Offers,
-    DateTimeOffset FetchedAt);
+    DateTimeOffset FetchedAt)
+{
+    public bool ReportsUsage => Meters.Count > 0 || InfoRows.Count > 0;
+}
 
 sealed record ProviderState(ProviderSnapshot? Snapshot, bool IsLoading, string? ErrorMessage)
 {

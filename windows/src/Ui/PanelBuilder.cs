@@ -3,107 +3,189 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace LimitTesting;
 
+sealed record PanelActions(
+    Action<ProviderId> Select,
+    Action<ProviderId> Refresh,
+    Action CheckAgain,
+    Action<string> Open,
+    Action Exit);
+
 static class PanelBuilder
 {
-    public static void Build(Panel host, Palette palette, UsageStore store, DateTimeOffset now, Action refresh, Action open, Action exit)
+    private const double Gap = 8;
+
+    public static void Build(Panel host, UsageStore store, DateTimeOffset now, PanelActions actions)
     {
         host.Children.Clear();
-        var state = store.State;
-        var body = new StackPanel { Margin = new Thickness(16, 16, 16, 12) };
-        body.Children.Add(Header(palette, state, now, refresh));
-
-        if (state.Snapshot is { } snapshot)
+        if (store.Selected is ProviderId selected)
         {
-            if (snapshot.DateTile is { } renewal) body.Children.Add(RenewalCard(palette, renewal, now));
-            body.Children.Add(UsageColumns(palette, snapshot, now));
-            if (snapshot.Offers.Count > 0) body.Children.Add(Offers(palette, snapshot.Offers));
-            if (state.ErrorMessage is string message) body.Children.Add(Note(palette, message));
+            if (store.Available.Count > 1) host.Children.Add(TabBar(store.Available, selected, actions.Select));
+            AddProvider(host, selected, store.State(selected), now, actions);
         }
-        else if (state.ErrorMessage is string message)
+        else if (store.HasDetected)
         {
-            body.Children.Add(ErrorBlock(palette, message, refresh));
+            host.Children.Add(Spaced(NoProviders(store.IsDetecting, actions.CheckAgain)));
         }
         else
         {
-            body.Children.Add(Center(Label(palette, "Loading your usage…", 12, palette.TextSecondary), 140));
+            host.Children.Add(Spaced(Loading("Looking for your AI tools…")));
         }
-
-        host.Children.Add(body);
-        host.Children.Add(Footer(palette, open, exit));
+        host.Children.Add(Spaced(ActionsRow(store.Selected, actions)));
+        host.Children.Add(Footer(FooterMessage(store)));
     }
 
-    private static TextBlock Label(Palette palette, string text, double size, Brush? color = null, FontWeight? weight = null) => new()
+    private static string FooterMessage(UsageStore store)
     {
-        Text = text,
-        FontFamily = Theme.Font,
-        FontSize = size,
-        FontWeight = weight ?? FontWeights.Normal,
-        Foreground = color ?? palette.Text,
-        TextTrimming = TextTrimming.CharacterEllipsis
-    };
-
-    private static Grid Row(UIElement left, UIElement right)
-    {
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(left);
-        grid.Children.Add(right);
-        return grid;
+        if (store.Selected is not ProviderId id) return "";
+        var state = store.State(id);
+        return state.Snapshot is not null && state.ErrorMessage is string message ? message : "";
     }
 
-    private static FrameworkElement Bar(Palette palette, double fraction, Brush fill)
+    private static FrameworkElement Spaced(FrameworkElement element, double top = Gap)
     {
-        var clamped = Math.Clamp(fraction, 0, 1);
-        var grid = new Grid { Height = 4, Margin = new Thickness(0, 6, 0, 4) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(clamped, 0.0001), GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - clamped, 0.0001), GridUnitType.Star) });
-        var track = new Border { Background = palette.Track, CornerRadius = new CornerRadius(2) };
-        Grid.SetColumnSpan(track, 2);
-        grid.Children.Add(track);
-        if (clamped > 0)
+        element.Margin = new Thickness(0, top, 0, 0);
+        return element;
+    }
+
+    private static UIElement TabBar(IReadOnlyList<ProviderId> providers, ProviderId selected, Action<ProviderId> onSelect)
+    {
+        var grid = new UniformGrid { Rows = 1 };
+        foreach (var id in providers)
         {
-            grid.Children.Add(new Border { Background = fill, CornerRadius = new CornerRadius(2) });
+            var isSelected = id == selected;
+            var button = new Button
+            {
+                Template = Theme.ButtonTemplate,
+                Content = new TextBlock
+                {
+                    Text = ProviderInfo.Name(id).ToUpperInvariant(),
+                    FontFamily = Theme.Label,
+                    FontSize = 11,
+                    FontWeight = FontWeights.SemiBold
+                },
+                Background = isSelected ? Theme.Ink : Brushes.Transparent,
+                Foreground = isSelected ? Theme.Background : Theme.Dim,
+                BorderBrush = Brushes.Transparent,
+                BorderThickness = new Thickness(1.5),
+                Height = 32,
+                Margin = new Thickness(2, 0, 2, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                FocusVisualStyle = null
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, ProviderInfo.Name(id));
+            button.Click += (_, _) => onSelect(id);
+            grid.Children.Add(button);
         }
-        return grid;
+        return new Border
+        {
+            Background = Theme.Tile,
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(2, 4, 2, 4),
+            Child = grid
+        };
     }
 
-    private static UIElement Header(Palette palette, ProviderState state, DateTimeOffset now, Action refresh)
+    private static void AddProvider(Panel host, ProviderId id, ProviderState state, DateTimeOffset now, PanelActions actions)
     {
-        var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        title.Children.Add(Label(palette, AppInfo.Name, 16, null, FontWeights.SemiBold));
+        var snapshot = state.Snapshot;
+        var top = Kit.Columns(new GridLength(1.3, GridUnitType.Star), new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Star));
+        var header = Header(id, state, now, () => actions.Refresh(id));
+        var remainingInfo = snapshot?.InfoRows.ToList() ?? new List<InfoRow>();
+
+        if (snapshot?.DateTile is DateTile date)
+        {
+            top.Children.Add(Kit.Place(header, 0));
+            top.Children.Add(Kit.Place(Padded(ValueTile(date.IsEstimate ? $"{date.Label} (est.)" : date.Label, Format.MonthDay(date.Date)), left: Gap), 1));
+            top.Children.Add(Kit.Place(Padded(ValueTile("Days remaining", Format.DaysRemaining(date.Date, now).ToString()), left: Gap), 2));
+        }
+        else if (remainingInfo.Count > 0)
+        {
+            var info = remainingInfo[0];
+            remainingInfo.RemoveAt(0);
+            top.Children.Add(Kit.Place(header, 0));
+            top.Children.Add(Kit.Place(Padded(ValueTile(info.Title, info.Value), left: Gap), 1, 2));
+        }
+        else
+        {
+            top.Children.Add(Kit.Place(header, 0, 3));
+        }
+        host.Children.Add(Spaced(top));
+
+        if (snapshot is null)
+        {
+            host.Children.Add(Spaced(state.ErrorMessage is string message
+                ? ErrorTile(message, () => actions.Refresh(id))
+                : Loading($"Loading your {ProviderInfo.Name(id)} usage…")));
+            return;
+        }
+
+        if (!snapshot.ReportsUsage) host.Children.Add(Spaced(NotReported(id)));
+
+        var meters = snapshot.Meters;
+        for (var index = 0; index < meters.Count; index += 2)
+        {
+            var row = Kit.Columns(new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Star));
+            var single = index + 1 >= meters.Count;
+            row.Children.Add(Kit.Place(MeterTile(meters[index], now, single), 0, single ? 2 : 1));
+            if (!single) row.Children.Add(Kit.Place(Padded(MeterTile(meters[index + 1], now, false), left: Gap), 1));
+            host.Children.Add(Spaced(row));
+        }
+
+        foreach (var info in remainingInfo)
+        {
+            host.Children.Add(Spaced(ValueTile(info.Title, info.Value)));
+        }
+
+        foreach (var offer in snapshot.Offers) host.Children.Add(Spaced(OfferTile(offer)));
+    }
+
+    private static FrameworkElement Padded(FrameworkElement element, double left)
+    {
+        element.Margin = new Thickness(left, 0, 0, 0);
+        return element;
+    }
+
+    private static FrameworkElement Header(ProviderId id, ProviderState state, DateTimeOffset now, Action onRefresh)
+    {
+        var titleRow = new DockPanel { LastChildFill = true };
         if (state.Snapshot?.Plan is string plan)
         {
-            title.Children.Add(new Border
+            var chip = new Border
             {
-                Background = palette.Badge,
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(8, 1, 8, 2),
-                Margin = new Thickness(8, 0, 0, 0),
+                Background = Theme.TileRaised,
+                CornerRadius = new CornerRadius(99),
+                Padding = new Thickness(9, 2, 9, 3),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = Label(palette, PlanLabel(plan), 12, palette.BadgeText)
-            });
+                Margin = new Thickness(8, 0, 0, 0),
+                Child = Kit.Caps(plan, Theme.Ink, 11)
+            };
+            DockPanel.SetDock(chip, Dock.Right);
+            titleRow.Children.Add(chip);
         }
+        titleRow.Children.Add(Kit.Display(ProviderInfo.Name(id), 22));
 
         var hasError = state.ErrorMessage is not null && state.Snapshot is not null;
         var status = state.IsLoading ? "Updating…"
             : hasError ? "Update failed"
             : state.Snapshot is { } snapshot ? Format.Relative(snapshot.FetchedAt, now)
             : "Refresh";
-        var tint = hasError ? palette.Warn : palette.TextSecondary;
-        var button = new Button
+        var tint = hasError ? Theme.Warn : Theme.Dim;
+        var refresh = new Button
         {
             Template = Theme.ButtonTemplate,
             Background = Brushes.Transparent,
-            BorderBrush = palette.Accent,
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(6, 3, 6, 3),
+            BorderBrush = Brushes.Transparent,
+            BorderThickness = new Thickness(1.5),
+            Padding = new Thickness(0, 2, 6, 2),
+            Margin = new Thickness(-1, 4, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Left,
             Cursor = System.Windows.Input.Cursors.Hand,
             FocusVisualStyle = null,
             ToolTip = state.ErrorMessage ?? "Refresh (Ctrl+R)",
@@ -113,193 +195,180 @@ static class PanelBuilder
                 Children =
                 {
                     new TextBlock { Text = "\uE72C", FontFamily = Theme.Icons, FontSize = 11, Foreground = tint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) },
-                    Label(palette, status, 12, tint)
+                    new TextBlock { Text = status, FontFamily = Theme.Label, FontSize = 12, Foreground = tint, VerticalAlignment = VerticalAlignment.Center }
                 }
             }
         };
-        System.Windows.Automation.AutomationProperties.SetName(button, "Refresh Claude usage");
-        button.Click += (_, _) => refresh();
+        System.Windows.Automation.AutomationProperties.SetName(refresh, $"Refresh {ProviderInfo.Name(id)} usage");
+        refresh.Click += (_, _) => onRefresh();
 
-        var row = Row(title, button);
-        row.Margin = new Thickness(0, 0, 0, 12);
-        return row;
+        return Kit.Tile(new StackPanel { Children = { titleRow, refresh } });
     }
 
-    private static string PlanLabel(string plan) =>
-        plan.EndsWith("plan", StringComparison.OrdinalIgnoreCase) ? plan : $"{plan} Plan";
-
-    private static UIElement RenewalCard(Palette palette, DateTile renewal, DateTimeOffset now)
-    {
-        var row = Row(
-            Label(palette, $"Renews {Format.MonthDay(renewal.Date)}", 12, palette.TextSecondary),
-            Label(palette, Format.DaysUntil(renewal.Date, now), 12, palette.TextSecondary));
-        row.Margin = new Thickness(0, 0, 0, 12);
-        return row;
-    }
-
-    private static UIElement UsageColumns(Palette palette, ProviderSnapshot snapshot, DateTimeOffset now)
-    {
-        var meters = snapshot.Meters;
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        if (meters.Count == 0)
+    private static FrameworkElement ValueTile(string label, string value) =>
+        Kit.Tile(new StackPanel
         {
-            var empty = Label(palette, "Claude didn't report any usage this time.", 13, palette.TextSecondary);
-            Grid.SetColumnSpan(empty, 2);
-            grid.Children.Add(empty);
-        }
-        for (var row = 0; row < Math.Max(1, (meters.Count + 1) / 2); row++)
-        {
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        }
-        for (var index = 0; index < meters.Count; index++)
-        {
-            var column = MeterColumn(palette, meters[index], now);
-            var isLeft = index % 2 == 0;
-            var single = isLeft && index == meters.Count - 1;
-            column.Margin = new Thickness(isLeft ? 0 : 12, index >= 2 ? 12 : 0, isLeft && !single ? 12 : 0, 0);
-            Grid.SetRow(column, index / 2);
-            Grid.SetColumn(column, isLeft ? 0 : 1);
-            Grid.SetColumnSpan(column, single ? 2 : 1);
-            grid.Children.Add(column);
-        }
-
-        return new Border
-        {
-            BorderBrush = palette.Line,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 12, 0, 12),
-            Child = grid
-        };
-    }
-
-    private static FrameworkElement MeterColumn(Palette palette, Meter meter, DateTimeOffset now)
-    {
-        var fill = palette.For(UsageLevels.From(meter.Utilization));
-        var footnote = meter.Caption ?? (meter.ResetsAt is { } reset ? Format.ResetText(reset, now) : "");
-        var stack = new StackPanel();
-        stack.Children.Add(Row(Label(palette, meter.Title, 14), Label(palette, Format.Percent(meter.Utilization), 14, null, FontWeights.SemiBold)));
-        stack.Children.Add(Bar(palette, meter.Fraction, fill));
-        if (meter.Id == "week")
-        {
-            stack.Children.Add(Row(Label(palette, "All models", 12, palette.TextSecondary), Label(palette, footnote, 12, palette.TextSecondary)));
-        }
-        else
-        {
-            stack.Children.Add(Label(palette, footnote, 12, palette.TextSecondary));
-        }
-        foreach (var sub in meter.SubMeters)
-        {
-            var row = Row(Label(palette, sub.Title, 12, palette.TextSecondary), Label(palette, Format.Percent(sub.Utilization), 12, palette.TextSecondary));
-            row.Margin = new Thickness(0, 8, 0, 0);
-            stack.Children.Add(row);
-            stack.Children.Add(Bar(palette, sub.Fraction, palette.For(UsageLevels.From(sub.Utilization))));
-        }
-        System.Windows.Automation.AutomationProperties.SetName(stack, $"{meter.Title}: {Format.Percent(meter.Utilization)} used. {footnote}");
-        return stack;
-    }
-
-    private static UIElement Offers(Palette palette, IReadOnlyList<Offer> offers)
-    {
-        var stack = new StackPanel();
-        foreach (var offer in offers)
-        {
-            var detail = string.Join(" ", new[] { offer.Detail, offer.ExpiresAt is { } expires ? $"Expires {Format.MonthDay(expires)}." : null }
-                .Where(part => !string.IsNullOrEmpty(part)));
-            var content = new StackPanel();
-            content.Children.Add(Label(palette, offer.Title, 13, palette.Success, FontWeights.SemiBold));
-            if (detail.Length > 0)
+            Children =
             {
-                var text = Label(palette, detail, 12, palette.TextSecondary);
-                text.TextWrapping = TextWrapping.Wrap;
-                text.Margin = new Thickness(0, 2, 0, 0);
-                content.Children.Add(text);
+                Kit.Caps(label),
+                Spaced(Kit.Display(value, 22), 2)
             }
-            stack.Children.Add(new Border
+        });
+
+    private static FrameworkElement MeterTile(Meter meter, DateTimeOffset now, bool wide)
+    {
+        var tint = Theme.For(UsageLevels.From(meter.Utilization));
+        var footnote = meter.Caption ?? (meter.ResetsAt is { } reset ? Format.ResetText(reset, now) : "");
+        var foot = Kit.Columns(new GridLength(1, GridUnitType.Auto), new GridLength(1, GridUnitType.Star));
+        foot.Children.Add(Kit.Place(Kit.Caps(Format.Remaining(meter.Utilization), tint), 0));
+        var right = Kit.Caps(footnote, tint);
+        right.HorizontalAlignment = HorizontalAlignment.Right;
+        right.Margin = new Thickness(8, 0, 0, 0);
+        foot.Children.Add(Kit.Place(right, 1));
+
+        var stack = new StackPanel
+        {
+            Children =
             {
-                Background = palette.SuccessFill,
-                BorderBrush = palette.SuccessLine,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(12, 10, 12, 10),
-                Margin = new Thickness(0, stack.Children.Count == 0 ? 0 : 8, 0, 0),
-                Child = content
-            });
+                Kit.Caps(meter.Title),
+                Kit.Display(Format.Percent(meter.Utilization), 34),
+                Spaced(new DottedBar(meter.Fraction, tint, 16), 6),
+                Spaced(foot, 6)
+            }
+        };
+
+        if (meter.SubMeters.Count > 0)
+        {
+            Panel subs = wide ? new UniformGrid { Columns = 2 } : new StackPanel();
+            for (var index = 0; index < meter.SubMeters.Count; index++)
+            {
+                var sub = SubMeterRow(meter.SubMeters[index]);
+                if (wide) sub.Margin = new Thickness(index % 2 == 0 ? 0 : 8, 8, index % 2 == 0 ? 8 : 0, 0);
+                else sub.Margin = new Thickness(0, 8, 0, 0);
+                subs.Children.Add(sub);
+            }
+            stack.Children.Add(subs);
         }
-        return new Border
+
+        var tile = Kit.Tile(stack);
+        System.Windows.Automation.AutomationProperties.SetName(tile,
+            $"{meter.Title}: {Format.Percent(meter.Utilization)} used. {footnote}");
+        return tile;
+    }
+
+    private static FrameworkElement SubMeterRow(SubMeter sub)
+    {
+        var head = Kit.Columns(new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto));
+        head.Children.Add(Kit.Place(Kit.Caps(sub.Title), 0));
+        head.Children.Add(Kit.Place(Kit.Display(Format.Percent(sub.Utilization), 13), 1));
+        return new StackPanel
         {
-            BorderBrush = palette.Line,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 12, 0, 0),
-            Child = stack
+            Children =
+            {
+                head,
+                Spaced(new DottedBar(sub.Fraction, Theme.For(UsageLevels.From(sub.Utilization)), 8), 4)
+            }
         };
     }
 
-    private static UIElement Note(Palette palette, string message)
+    private static FrameworkElement OfferTile(Offer offer)
     {
-        var text = Label(palette, message, 11, palette.Warn);
-        text.Margin = new Thickness(0, 10, 0, 0);
-        text.ToolTip = message;
-        return text;
+        var detail = string.Join(" ", new[] { offer.Detail, offer.ExpiresAt is { } expires ? $"Expires {Format.MonthDay(expires)}." : null }
+            .Where(part => !string.IsNullOrEmpty(part)));
+        var stack = new StackPanel { Children = { Kit.Caps(offer.Title, Theme.Go, 12.5) } };
+        if (detail.Length > 0) stack.Children.Add(Spaced(Kit.Body(detail), 2));
+        return (FrameworkElement)Kit.DashedTile(stack, Theme.Go);
     }
 
-    private static UIElement ErrorBlock(Palette palette, string message, Action retry)
+    private static FrameworkElement NotReported(ProviderId id) =>
+        Kit.Tile(new StackPanel
+        {
+            Children =
+            {
+                Kit.Caps("Usage not reported"),
+                Kit.Display("--", 34, Theme.Dim),
+                Kit.Body($"You're signed in, but {ProviderInfo.Name(id)} isn't sharing usage numbers right now. Check it on the web.")
+            }
+        });
+
+    private static FrameworkElement ErrorTile(string message, Action onRetry)
     {
-        var text = Label(palette, message, 13);
-        text.TextWrapping = TextWrapping.Wrap;
+        var text = Kit.Body(message, 13, Theme.Ink);
         text.TextAlignment = TextAlignment.Center;
-        var button = ActionButton(palette, "Try again", false, retry);
-        button.HorizontalAlignment = HorizontalAlignment.Center;
-        button.Margin = new Thickness(0, 12, 0, 0);
-        var stack = new StackPanel { Margin = new Thickness(12, 24, 12, 24), Children = { text, button } };
-        return stack;
+        var retry = Kit.Pill("Try again", false, onRetry);
+        retry.Background = Theme.TileRaised;
+        retry.HorizontalAlignment = HorizontalAlignment.Center;
+        retry.Margin = new Thickness(0, 12, 0, 0);
+        return Kit.Tile(new StackPanel { Margin = new Thickness(8, 12, 8, 12), Children = { text, retry } });
     }
 
-    private static UIElement Center(FrameworkElement child, double minHeight)
+    private static FrameworkElement Loading(string text)
     {
-        child.HorizontalAlignment = HorizontalAlignment.Center;
-        child.VerticalAlignment = VerticalAlignment.Center;
-        return new Grid { MinHeight = minHeight, Children = { child } };
+        var label = Kit.Caps(text);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        var tile = Kit.Tile(label);
+        tile.MinHeight = 110;
+        return tile;
     }
 
-    private static Button ActionButton(Palette palette, string text, bool primary, Action onClick)
+    private static FrameworkElement NoProviders(bool isChecking, Action onCheck)
     {
-        var button = new Button
+        var stack = new StackPanel
         {
-            Template = Theme.ButtonTemplate,
-            Content = new TextBlock { Text = text, FontFamily = Theme.Font, FontSize = 13 },
-            Background = primary ? palette.Accent : palette.Surface,
-            Foreground = primary ? palette.OnAccent : palette.Text,
-            BorderBrush = primary ? Brushes.Transparent : palette.Line,
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(12, 0, 12, 0),
-            Height = 32,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Cursor = System.Windows.Input.Cursors.Hand,
-            FocusVisualStyle = null
+            Children =
+            {
+                Kit.Display("No AI tools found", 20),
+                Spaced(Kit.Body("Limit Testing reads the sign-in your AI tools already saved on this PC. Sign in to one of these, then check again."), 6)
+            }
         };
-        button.Click += (_, _) => onClick();
-        return button;
+        foreach (var id in ProviderInfo.All)
+        {
+            stack.Children.Add(Spaced(Kit.Caps(ProviderInfo.Name(id), Theme.Ink), 10));
+            stack.Children.Add(Kit.Body(ProviderInfo.SetupHint(id), 12, Theme.Dim));
+        }
+        var check = Kit.Pill(isChecking ? "Checking…" : "Check again", false, onCheck);
+        check.Background = Theme.TileRaised;
+        check.HorizontalAlignment = HorizontalAlignment.Left;
+        stack.Children.Add(Spaced(check, 14));
+        return Kit.Tile(stack);
     }
 
-    private static UIElement Footer(Palette palette, Action open, Action exit)
+    private static FrameworkElement ActionsRow(ProviderId? selected, PanelActions actions)
     {
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-        buttons.Children.Add(ActionButton(palette, "Open chat", true, open));
-        var exitButton = ActionButton(palette, "Exit", false, exit);
-        exitButton.Margin = new Thickness(8, 0, 0, 0);
-        buttons.Children.Add(exitButton);
-        var version = Label(palette, $"v{AppInfo.Version}", 11, palette.TextSecondary);
-        version.VerticalAlignment = VerticalAlignment.Center;
-        return new Border
+        var grid = Kit.Columns(new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto));
+        if (selected is ProviderId id)
         {
-            Background = palette.Card,
-            BorderBrush = palette.Line,
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(16, 12, 16, 12),
-            Child = Row(version, buttons)
+            grid.Children.Add(Kit.Place(Kit.Pill(ProviderInfo.OpenTitle(id), true, () => actions.Open(ProviderInfo.ChatUrl(id))), 0));
+        }
+        var exit = Kit.Pill("Exit", false, actions.Exit);
+        exit.Margin = new Thickness(Gap, 0, 0, 0);
+        grid.Children.Add(Kit.Place(exit, 1));
+        return grid;
+    }
+
+    private static FrameworkElement Footer(string message)
+    {
+        var grid = Kit.Columns(new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto));
+        var note = new TextBlock
+        {
+            Text = message,
+            FontFamily = Theme.Label,
+            FontSize = 11,
+            Foreground = Theme.Warn,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = message.Length > 0 ? message : null
         };
+        grid.Children.Add(Kit.Place(note, 0));
+        grid.Children.Add(Kit.Place(new TextBlock
+        {
+            Text = $"v{AppInfo.Version}",
+            FontFamily = Theme.Label,
+            FontSize = 11,
+            Foreground = Theme.Faint,
+            Margin = new Thickness(8, 0, 0, 0)
+        }, 1));
+        grid.Margin = new Thickness(0, 8, 0, 0);
+        return grid;
     }
 }

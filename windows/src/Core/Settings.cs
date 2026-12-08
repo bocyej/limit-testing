@@ -6,10 +6,25 @@ namespace LimitTesting;
 
 static class Settings
 {
+    private const string SelectedValue = "SelectedProvider";
     private const string RenewalDayValue = "RenewalDay";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    private const string DwmKey = @"Software\Microsoft\Windows\DWM";
+
+    public static string? SelectedProvider
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(AppInfo.RegistryKey);
+            return key?.GetValue(SelectedValue) as string;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(AppInfo.RegistryKey);
+            if (value is null) key.DeleteValue(SelectedValue, false);
+            else key.SetValue(SelectedValue, value);
+        }
+    }
 
     public static int? RenewalDay
     {
@@ -39,17 +54,6 @@ static class Settings
             {
                 key.DeleteValue(AppInfo.RunValueName, false);
             }
-        }
-    }
-
-    public static (byte R, byte G, byte B)? AccentColor
-    {
-        get
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(DwmKey);
-            if (key?.GetValue("AccentColor") is not int value) return null;
-            var abgr = unchecked((uint)value);
-            return ((byte)(abgr & 0xFF), (byte)((abgr >> 8) & 0xFF), (byte)((abgr >> 16) & 0xFF));
         }
     }
 
