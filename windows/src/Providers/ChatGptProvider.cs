@@ -84,22 +84,11 @@ static class ChatGptParser
             meters[^1] = meters[^1] with { SubMeters = extras };
         }
 
-        var offers = new List<Offer>();
-        var available = Json.Number(Json.Object(json["rate_limit_reset_credits"])?["available_count"]);
-        if (available is >= 1)
-        {
-            var count = (int)available.Value;
-            offers.Add(new Offer("banked-resets", count == 1 ? "1 banked reset" : $"{count} banked resets",
-                "Redeem it in Codex to clear your current limit.", null));
-        }
-        offers.AddRange(OfferScanner.Find(new JsonNode?[] { json }, now));
-
         return new ProviderSnapshot(
             Json.Str(json["plan_type"]) is string plan ? PlanName(plan) : null,
             null,
             meters,
             Credits(Json.Object(json["credits"])),
-            offers,
             now);
     }
 

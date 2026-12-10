@@ -119,7 +119,6 @@ static class ClaudeParser
             renewal is { } r ? new DateTile("Renews on", r.Date, r.IsEstimate) : null,
             meters,
             Array.Empty<InfoRow>(),
-            OfferScanner.Find(new JsonNode?[] { usage, profile }, now),
             now);
     }
 

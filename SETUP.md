@@ -92,7 +92,11 @@ The first command sets the day; the second goes back to automatic.
 
 ## Privacy
 
-Each sign-in is sent only to its own service: `api.anthropic.com`, `chatgpt.com`, Google (`cloudcode-pa.googleapis.com`, `oauth2.googleapis.com`) and `api.github.com`. Nothing is stored except your last selected tab, the optional renewal day and, on Windows, the Start with Windows choice.
+Each sign-in is sent only to its own service: `api.anthropic.com`, `chatgpt.com`, Google (`cloudcode-pa.googleapis.com`, `oauth2.googleapis.com`) and `api.github.com`. Nothing is stored except your last selected tab, your theme, the optional renewal day and, on Windows, the Start with Windows choice.
+
+## Theme
+
+The switch at the bottom of the panel picks Light (left), Auto (middle) or Dark (right). Auto is the default and follows your Mac's or Windows' light or dark setting. Your choice is remembered.
 
 ## Good to know
 

@@ -85,25 +85,11 @@ enum ChatGPTParser {
             ))
         }
 
-        var offers: [Offer] = []
-        if let resets = json["rate_limit_reset_credits"] as? [String: Any],
-           let count = JSONTools.double(resets["available_count"]), count >= 1 {
-            let whole = Int(count)
-            offers.append(Offer(
-                id: "banked-resets",
-                title: whole == 1 ? "1 banked reset" : "\(whole) banked resets",
-                detail: "Redeem it in Codex to clear your current limit.",
-                expiresAt: nil
-            ))
-        }
-        offers.append(contentsOf: OfferScanner.offers(in: [json], now: now))
-
         return ProviderSnapshot(
             plan: (json["plan_type"] as? String).map(planName),
             dateTile: nil,
             meters: meters,
             infoRows: credits(json["credits"]),
-            offers: offers,
             fetchedAt: now
         )
     }

@@ -186,7 +186,6 @@ enum ClaudeParser {
             dateTile: renewal.map { DateTile(label: "Renews on", date: $0.date, isEstimate: $0.isEstimate) },
             meters: meters,
             infoRows: [],
-            offers: OfferScanner.offers(in: [usage, profile ?? [:]], now: now),
             fetchedAt: now
         )
     }

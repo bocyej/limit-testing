@@ -143,7 +143,6 @@ enum CopilotParser {
             dateTile: resetDate.map { DateTile(label: "Resets on", date: $0, isEstimate: false) },
             meters: meters,
             infoRows: infoRows,
-            offers: OfferScanner.offers(in: [json], now: now),
             fetchedAt: now
         )
     }

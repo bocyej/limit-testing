@@ -171,7 +171,6 @@ static class CopilotParser
             resetDate is { } date ? new DateTile("Resets on", date, false) : null,
             meters,
             infoRows,
-            OfferScanner.Find(new JsonNode?[] { json }, now),
             now);
     }
 

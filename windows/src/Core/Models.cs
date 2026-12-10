@@ -17,14 +17,11 @@ sealed record InfoRow(string Id, string Title, string Value);
 
 sealed record DateTile(string Label, DateTimeOffset Date, bool IsEstimate);
 
-sealed record Offer(string Id, string Title, string? Detail, DateTimeOffset? ExpiresAt);
-
 sealed record ProviderSnapshot(
     string? Plan,
     DateTile? DateTile,
     IReadOnlyList<Meter> Meters,
     IReadOnlyList<InfoRow> InfoRows,
-    IReadOnlyList<Offer> Offers,
     DateTimeOffset FetchedAt)
 {
     public bool ReportsUsage => Meters.Count > 0 || InfoRows.Count > 0;

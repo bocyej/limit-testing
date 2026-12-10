@@ -3,15 +3,16 @@ import CoreText
 import SwiftUI
 
 enum Theme {
-    static let background = Color(red: 0.039, green: 0.039, blue: 0.043)
-    static let tile = Color(red: 0.110, green: 0.110, blue: 0.118)
-    static let tileRaised = Color(red: 0.149, green: 0.149, blue: 0.157)
-    static let ink = Color(red: 0.961, green: 0.961, blue: 0.969)
-    static let dim = Color(red: 0.604, green: 0.604, blue: 0.627)
-    static let go = Color(red: 0.188, green: 0.820, blue: 0.345)
-    static let warn = Color(red: 1.0, green: 0.702, blue: 0.251)
-    static let stop = Color(red: 1.0, green: 0.271, blue: 0.227)
+    static let background = dynamic(light: 0xF2F2F7, dark: 0x0A0A0B)
+    static let tile = dynamic(light: 0xFFFFFF, dark: 0x1C1C1E)
+    static let tileRaised = dynamic(light: 0xE5E5EA, dark: 0x262628)
+    static let ink = dynamic(light: 0x1C1C1E, dark: 0xF5F5F7)
+    static let dim = dynamic(light: 0x6E6E73, dark: 0x9A9AA0)
+    static let go = dynamic(light: 0x1A7F37, dark: 0x30D158)
+    static let warn = dynamic(light: 0xB25000, dark: 0xFFB340)
+    static let stop = dynamic(light: 0xC9252D, dark: 0xFF453A)
     static let remainderOpacity = 0.32
+    static let gap: CGFloat = 8
 
     static func display(_ size: CGFloat) -> Font {
         if FontRegistry.hasDisplayFont {
@@ -22,6 +23,131 @@ enum Theme {
 
     static func label(_ size: CGFloat = 12) -> Font {
         .system(size: size, weight: .medium)
+    }
+
+    static func displayTrim(_ size: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        let font = FontRegistry.hasDisplayFont
+            ? NSFont(name: FontRegistry.displayFontName, size: size)
+            : NSFont.monospacedSystemFont(ofSize: size, weight: .bold)
+        guard let font else { return (0, 0) }
+        let lineHeight = NSLayoutManager().defaultLineHeight(for: font)
+        let keep: CGFloat = 3
+        return (
+            top: max(0, font.ascender - font.capHeight - keep),
+            bottom: max(0, lineHeight - font.ascender - keep)
+        )
+    }
+
+    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return color(isDark ? dark : light)
+        })
+    }
+
+    private static func color(_ hex: UInt32) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}
+
+enum ThemeChoice: String, CaseIterable, Identifiable {
+    case light
+    case auto
+    case dark
+
+    static let storageKey = "theme"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .light: return "Light"
+        case .auto: return "Auto"
+        case .dark: return "Dark"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .light: return "sun.max.fill"
+        case .auto: return "circle.lefthalf.filled"
+        case .dark: return "moon.fill"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .light: return .light
+        case .auto: return nil
+        case .dark: return .dark
+        }
+    }
+}
+
+struct ThemeSwitch: View {
+    @Binding var selection: ThemeChoice
+    @Namespace private var thumb
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(ThemeChoice.allCases) { choice in
+                let isOn = choice == selection
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { selection = choice }
+                } label: {
+                    Image(systemName: choice.symbol)
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 30, height: 24)
+                        .foregroundStyle(isOn ? Theme.background : Theme.dim)
+                        .background {
+                            if isOn {
+                                Capsule()
+                                    .fill(Theme.ink)
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("\(choice.title) theme")
+                .accessibilityLabel("\(choice.title) theme")
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Theme.tile))
+    }
+}
+
+struct SchemeOverride: ViewModifier {
+    let scheme: ColorScheme?
+    @Environment(\.colorScheme) private var system
+
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, scheme ?? system)
+    }
+}
+
+struct DisplayText: ViewModifier {
+    let size: CGFloat
+
+    func body(content: Content) -> some View {
+        let trim = Theme.displayTrim(size)
+        content
+            .font(Theme.display(size))
+            .padding(.top, -trim.top)
+            .padding(.bottom, -trim.bottom)
+    }
+}
+
+extension View {
+    func displayFont(_ size: CGFloat) -> some View {
+        modifier(DisplayText(size: size))
     }
 }
 

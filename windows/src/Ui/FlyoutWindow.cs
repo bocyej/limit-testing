@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace LimitTesting;
 
@@ -29,7 +30,12 @@ sealed class FlyoutWindow : Window
             id => _ = store.RefreshAsync(id),
             () => _ = store.RefreshAllAsync(),
             OpenInBrowser,
-            exit);
+            exit,
+            choice =>
+            {
+                Settings.SelectedTheme = choice;
+                Render();
+            });
 
         Title = AppInfo.Name;
         WindowStyle = WindowStyle.None;
@@ -39,8 +45,6 @@ sealed class FlyoutWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = PanelWidth;
         SizeToContent = SizeToContent.Height;
-        Background = Theme.Background;
-        Foreground = Theme.Ink;
         FontFamily = Theme.Label;
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
@@ -48,7 +52,6 @@ sealed class FlyoutWindow : Window
 
         frame = new Border
         {
-            BorderBrush = Theme.Edge,
             BorderThickness = new Thickness(1),
             Padding = new Thickness(12),
             Child = host,
@@ -64,6 +67,8 @@ sealed class FlyoutWindow : Window
         SizeChanged += (_, _) => { if (IsVisible) PlaceAboveTray(); };
         PreviewKeyDown += OnKeyDown;
         store.Changed += () => { if (IsVisible) Render(); };
+        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
+        Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
     }
 
     public DateTime LastHiddenUtc { get; private set; } = DateTime.MinValue;
@@ -100,7 +105,22 @@ sealed class FlyoutWindow : Window
         LastHiddenUtc = DateTime.UtcNow;
     }
 
-    private void Render() => PanelBuilder.Build(host, store, DateTimeOffset.Now, actions);
+    private void Render()
+    {
+        Theme.Apply(Settings.SelectedTheme);
+        Background = Theme.Background;
+        Foreground = Theme.Ink;
+        frame.BorderBrush = Theme.Edge;
+        PanelBuilder.Build(host, store, DateTimeOffset.Now, actions);
+    }
+
+    private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Color)
+        {
+            Dispatcher.InvokeAsync(() => { if (IsVisible) Render(); });
+        }
+    }
 
     private void PlaceAboveTray()
     {

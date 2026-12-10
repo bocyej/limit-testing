@@ -35,19 +35,11 @@ struct DateTile: Equatable {
     let isEstimate: Bool
 }
 
-struct Offer: Identifiable, Equatable {
-    let id: String
-    let title: String
-    let detail: String?
-    let expiresAt: Date?
-}
-
 struct ProviderSnapshot: Equatable {
     let plan: String?
     let dateTile: DateTile?
     let meters: [Meter]
     let infoRows: [InfoRow]
-    let offers: [Offer]
     let fetchedAt: Date
 
     var reportsUsage: Bool {

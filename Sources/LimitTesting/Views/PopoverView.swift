@@ -3,10 +3,11 @@ import SwiftUI
 
 struct PopoverView: View {
     let store: UsageStore
+    @AppStorage(ThemeChoice.storageKey) private var theme: ThemeChoice = .auto
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            VStack(spacing: 6) {
+            VStack(spacing: Theme.gap) {
                 if let selected = store.selected {
                     if store.available.count > 1 {
                         ProviderTabBar(providers: store.available, selected: selected) { store.select($0) }
@@ -25,13 +26,13 @@ struct PopoverView: View {
                     LoadingTile(text: "Looking for your AI tools…")
                 }
                 ActionsRow(provider: store.selected)
-                FooterRow(message: footerMessage)
+                FooterRow(message: footerMessage, theme: $theme)
             }
             .padding(12)
         }
         .frame(width: 340)
         .background(Theme.background)
-        .environment(\.colorScheme, .dark)
+        .modifier(SchemeOverride(scheme: theme.colorScheme))
         .onAppear { store.popoverOpened() }
     }
 
@@ -89,7 +90,7 @@ private struct ProviderPanel: View {
     let onRefresh: () -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Theme.gap) {
             HeaderTile(provider: provider, state: state, now: now, onRefresh: onRefresh)
             if let snapshot = state.snapshot {
                 SnapshotTiles(provider: provider, snapshot: snapshot, now: now)
@@ -112,7 +113,7 @@ private struct HeaderTile: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(provider.displayName)
-                    .font(Theme.display(22))
+                    .displayFont(22)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -174,7 +175,7 @@ private struct SnapshotTiles: View {
     let now: Date
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Theme.gap) {
             if let dateTile = snapshot.dateTile {
                 DateTiles(tile: dateTile, now: now)
             }
@@ -187,7 +188,6 @@ private struct SnapshotTiles: View {
             ForEach(snapshot.infoRows) { row in
                 InfoTile(row: row)
             }
-            OffersSection(offers: snapshot.offers)
         }
     }
 }
@@ -197,7 +197,7 @@ private struct DateTiles: View {
     let now: Date
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.gap) {
             valueTile(label: tile.isEstimate ? "\(tile.label) (est.)" : tile.label, value: Format.monthDay(tile.date))
             valueTile(label: "Days remaining", value: "\(Format.daysRemaining(until: tile.date, now: now))")
         }
@@ -206,16 +206,15 @@ private struct DateTiles: View {
     }
 
     private func valueTile(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 6) {
             CapsLabel(label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(Theme.display(22))
+                .displayFont(22)
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .fixedSize()
-            Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .tile()
@@ -231,8 +230,9 @@ private struct MeterTile: View {
         VStack(alignment: .leading, spacing: 0) {
             CapsLabel(meter.title)
             Text(Format.percent(meter.utilization))
-                .font(Theme.display(34))
+                .displayFont(34)
                 .foregroundStyle(Theme.ink)
+                .padding(.top, 8)
             DottedBar(fraction: meter.fraction, tint: tint, height: 16)
                 .padding(.top, 8)
             HStack(spacing: 8) {
@@ -250,7 +250,7 @@ private struct MeterTile: View {
                             .lineLimit(1)
                         Spacer(minLength: 8)
                         Text(Format.percent(sub.utilization))
-                            .font(Theme.display(13))
+                            .displayFont(13)
                             .foregroundStyle(Theme.ink)
                     }
                     DottedBar(fraction: sub.fraction, tint: UsageLevel(utilization: sub.utilization).color, height: 8)
@@ -277,59 +277,11 @@ private struct InfoTile: View {
             CapsLabel(row.title)
             Spacer(minLength: 8)
             Text(row.value)
-                .font(Theme.display(18))
+                .displayFont(18)
                 .foregroundStyle(Theme.ink)
         }
         .tile()
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct OffersSection: View {
-    let offers: [Offer]
-
-    var body: some View {
-        if !offers.isEmpty {
-            VStack(spacing: 8) {
-                ForEach(offers) { offer in
-                    OfferTile(offer: offer)
-                }
-            }
-        }
-    }
-}
-
-private struct OfferTile: View {
-    let offer: Offer
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            CapsLabel(offer.title, color: Theme.go, size: 13)
-            if let detail = detailText {
-                Text(detail)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.ink.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Theme.go.opacity(0.08))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Theme.go.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        )
-        .accessibilityElement(children: .combine)
-    }
-
-    private var detailText: String? {
-        let expiry = offer.expiresAt.map { "Expires \(Format.monthDay($0))." }
-        let parts = [offer.detail, expiry].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 }
 
@@ -340,7 +292,7 @@ private struct NotReportedTile: View {
         VStack(alignment: .leading, spacing: 6) {
             CapsLabel("Usage not reported")
             Text("--")
-                .font(Theme.display(34))
+                .displayFont(34)
                 .foregroundStyle(Theme.dim)
             Text("You're signed in, but \(provider.displayName) isn't sharing usage numbers right now. Check it on the web.")
                 .font(.system(size: 13))
@@ -396,7 +348,7 @@ private struct NoProvidersView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("No AI tools found")
-                .font(Theme.display(20))
+                .displayFont(20)
                 .foregroundStyle(Theme.ink)
             Text("Limit Testing reads the sign-in your AI tools already saved on this Mac. Sign in to one of these, then check again.")
                 .font(.system(size: 13))
@@ -442,9 +394,11 @@ private struct ActionsRow: View {
 
 private struct FooterRow: View {
     let message: String
+    @Binding var theme: ThemeChoice
 
     var body: some View {
         HStack(spacing: 8) {
+            ThemeSwitch(selection: $theme)
             Text(message)
                 .foregroundStyle(Theme.warn)
                 .lineLimit(1)

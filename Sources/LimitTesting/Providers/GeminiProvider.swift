@@ -189,7 +189,6 @@ enum GeminiParser {
             dateTile: nil,
             meters: meters,
             infoRows: [],
-            offers: OfferScanner.offers(in: [quota], now: now),
             fetchedAt: now
         )
     }

@@ -4,23 +4,61 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Shapes;
 
 namespace LimitTesting;
 
+enum ThemeChoice
+{
+    Light,
+    Auto,
+    Dark
+}
+
+sealed record Palette(
+    SolidColorBrush Background,
+    SolidColorBrush Edge,
+    SolidColorBrush Tile,
+    SolidColorBrush TileRaised,
+    SolidColorBrush Ink,
+    SolidColorBrush InkSoft,
+    SolidColorBrush Dim,
+    SolidColorBrush Faint,
+    SolidColorBrush Go,
+    SolidColorBrush Warn,
+    SolidColorBrush Stop);
+
 static class Theme
 {
-    public static readonly SolidColorBrush Background = Solid(0x0A, 0x0A, 0x0B);
-    public static readonly SolidColorBrush Edge = Solid(0x2A, 0x2A, 0x2D);
-    public static readonly SolidColorBrush Tile = Solid(0x1C, 0x1C, 0x1E);
-    public static readonly SolidColorBrush TileRaised = Solid(0x26, 0x26, 0x28);
-    public static readonly SolidColorBrush Ink = Solid(0xF5, 0xF5, 0xF7);
-    public static readonly SolidColorBrush InkSoft = Solid(0xD6, 0xD6, 0xDA);
-    public static readonly SolidColorBrush Dim = Solid(0x9A, 0x9A, 0xA0);
-    public static readonly SolidColorBrush Faint = Solid(0x6C, 0x6C, 0x72);
-    public static readonly SolidColorBrush Go = Solid(0x30, 0xD1, 0x58);
-    public static readonly SolidColorBrush Warn = Solid(0xFF, 0xB3, 0x40);
-    public static readonly SolidColorBrush Stop = Solid(0xFF, 0x45, 0x3A);
+    private static readonly Palette DarkPalette = new(
+        Solid(0x0A0A0B), Solid(0x2A2A2D), Solid(0x1C1C1E), Solid(0x262628),
+        Solid(0xF5F5F7), Solid(0xD6D6DA), Solid(0x9A9AA0), Solid(0x6C6C72),
+        Solid(0x30D158), Solid(0xFFB340), Solid(0xFF453A));
+
+    private static readonly Palette LightPalette = new(
+        Solid(0xF2F2F7), Solid(0xD1D1D6), Solid(0xFFFFFF), Solid(0xE5E5EA),
+        Solid(0x1C1C1E), Solid(0x3A3A3C), Solid(0x6E6E73), Solid(0x8A8A8E),
+        Solid(0x1A7F37), Solid(0xB25000), Solid(0xC9252D));
+
+    public static Palette Current { get; private set; } = DarkPalette;
+
+    public static void Apply(ThemeChoice choice) => Current = choice switch
+    {
+        ThemeChoice.Light => LightPalette,
+        ThemeChoice.Dark => DarkPalette,
+        _ => Settings.AppsUseLightTheme ? LightPalette : DarkPalette
+    };
+
+    public static SolidColorBrush Background => Current.Background;
+    public static SolidColorBrush Edge => Current.Edge;
+    public static SolidColorBrush Tile => Current.Tile;
+    public static SolidColorBrush TileRaised => Current.TileRaised;
+    public static SolidColorBrush Ink => Current.Ink;
+    public static SolidColorBrush InkSoft => Current.InkSoft;
+    public static SolidColorBrush Dim => Current.Dim;
+    public static SolidColorBrush Faint => Current.Faint;
+    public static SolidColorBrush Go => Current.Go;
+    public static SolidColorBrush Warn => Current.Warn;
+    public static SolidColorBrush Stop => Current.Stop;
 
     public static readonly FontFamily Display = new(new Uri("pack://application:,,,/"), "./Fonts/#Space Mono, Consolas");
     public static readonly FontFamily Label = new("Segoe UI Variable Text, Segoe UI");
@@ -49,17 +87,18 @@ static class Theme
         _ => Go
     };
 
-    public static SolidColorBrush WithOpacity(SolidColorBrush brush, double opacity)
+    public static Thickness DisplayTrim(double size)
     {
-        var color = brush.Color;
-        var result = new SolidColorBrush(Color.FromArgb((byte)Math.Round(opacity * 255), color.R, color.G, color.B));
-        result.Freeze();
-        return result;
+        const double keep = 3;
+        var typeface = new Typeface(Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var top = Math.Clamp((Display.Baseline - typeface.CapsHeight) * size - keep, 0, size * 0.45);
+        var bottom = Math.Clamp((Display.LineSpacing - Display.Baseline) * size - keep, 0, size * 0.45);
+        return new Thickness(0, -top, 0, -bottom);
     }
 
-    private static SolidColorBrush Solid(byte r, byte g, byte b)
+    private static SolidColorBrush Solid(uint hex)
     {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        var brush = new SolidColorBrush(Color.FromRgb((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex));
         brush.Freeze();
         return brush;
     }
@@ -85,14 +124,18 @@ static class Kit
         TextTrimming = TextTrimming.CharacterEllipsis
     };
 
-    public static TextBlock Display(string text, double size, Brush? color = null) => new()
+    public static FrameworkElement Display(string text, double size, Brush? color = null) => new Border
     {
-        Text = text,
-        FontFamily = Theme.Display,
-        FontWeight = FontWeights.Bold,
-        FontSize = size,
-        Foreground = color ?? Theme.Ink,
-        TextTrimming = TextTrimming.CharacterEllipsis
+        Child = new TextBlock
+        {
+            Text = text,
+            FontFamily = Theme.Display,
+            FontWeight = FontWeights.Bold,
+            FontSize = size,
+            Foreground = color ?? Theme.Ink,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = Theme.DisplayTrim(size)
+        }
     };
 
     public static TextBlock Body(string text, double size = 12.5, Brush? color = null) => new()
@@ -145,23 +188,6 @@ static class Kit
         Grid.SetRow(element, row);
         return element;
     }
-
-    public static UIElement DashedTile(UIElement child, SolidColorBrush tint) => new Grid
-    {
-        Children =
-        {
-            new Rectangle
-            {
-                RadiusX = 16,
-                RadiusY = 16,
-                Fill = Theme.WithOpacity(tint, 0.08),
-                Stroke = Theme.WithOpacity(tint, 0.55),
-                StrokeThickness = 1.5,
-                StrokeDashArray = new DoubleCollection { 3, 2.5 }
-            },
-            new Border { Padding = new Thickness(14, 11, 14, 11), Child = child }
-        }
-    };
 }
 
 sealed class DottedBar : FrameworkElement

@@ -8,6 +8,7 @@ static class Settings
 {
     private const string SelectedValue = "SelectedProvider";
     private const string RenewalDayValue = "RenewalDay";
+    private const string ThemeValue = "Theme";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
@@ -54,6 +55,29 @@ static class Settings
             {
                 key.DeleteValue(AppInfo.RunValueName, false);
             }
+        }
+    }
+
+    public static ThemeChoice SelectedTheme
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(AppInfo.RegistryKey);
+            return Enum.TryParse<ThemeChoice>(key?.GetValue(ThemeValue) as string, true, out var choice) ? choice : ThemeChoice.Auto;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(AppInfo.RegistryKey);
+            key.SetValue(ThemeValue, value.ToString());
+        }
+    }
+
+    public static bool AppsUseLightTheme
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            return key?.GetValue("AppsUseLightTheme") is not int value || value == 1;
         }
     }
 

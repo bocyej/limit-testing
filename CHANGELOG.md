@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.0] - 2026-12-09
+### Added
+- Light theme
+- Theme switch (Light, Auto, Dark) at the bottom of the panel; Auto is the default
+### Changed
+- Even padding in every tile
+- Renewal date and days remaining use the same size and line up
+- 8-point gaps between tiles on Mac, matching Windows
+### Removed
+- Offers and free resets: they weren't being read from any service
+
 ## [2.0.0] - 2026-12-08
 ### Added
 - ChatGPT (Codex), Gemini (Gemini CLI) and Copilot tabs, alongside Claude

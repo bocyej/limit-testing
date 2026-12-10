@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace LimitTesting;
 
@@ -13,7 +14,8 @@ sealed record PanelActions(
     Action<ProviderId> Refresh,
     Action CheckAgain,
     Action<string> Open,
-    Action Exit);
+    Action Exit,
+    Action<ThemeChoice> SetTheme);
 
 static class PanelBuilder
 {
@@ -36,7 +38,7 @@ static class PanelBuilder
             host.Children.Add(Spaced(Loading("Looking for your AI tools…")));
         }
         host.Children.Add(Spaced(ActionsRow(store.Selected, actions)));
-        host.Children.Add(Footer(FooterMessage(store)));
+        host.Children.Add(Footer(FooterMessage(store), actions.SetTheme));
     }
 
     private static string FooterMessage(UsageStore store)
@@ -143,7 +145,6 @@ static class PanelBuilder
             host.Children.Add(Spaced(ValueTile(info.Title, info.Value)));
         }
 
-        foreach (var offer in snapshot.Offers) host.Children.Add(Spaced(OfferTile(offer)));
     }
 
     private static FrameworkElement Padded(FrameworkElement element, double left)
@@ -211,7 +212,7 @@ static class PanelBuilder
             Children =
             {
                 Kit.Caps(label),
-                Spaced(Kit.Display(value, 22), 2)
+                Spaced(Kit.Display(value, 22), 6)
             }
         });
 
@@ -231,8 +232,8 @@ static class PanelBuilder
             Children =
             {
                 Kit.Caps(meter.Title),
-                Kit.Display(Format.Percent(meter.Utilization), 34),
-                Spaced(new DottedBar(meter.Fraction, tint, 16), 6),
+                Spaced(Kit.Display(Format.Percent(meter.Utilization), 34), 8),
+                Spaced(new DottedBar(meter.Fraction, tint, 16), 8),
                 Spaced(foot, 6)
             }
         };
@@ -269,15 +270,6 @@ static class PanelBuilder
                 Spaced(new DottedBar(sub.Fraction, Theme.For(UsageLevels.From(sub.Utilization)), 8), 4)
             }
         };
-    }
-
-    private static FrameworkElement OfferTile(Offer offer)
-    {
-        var detail = string.Join(" ", new[] { offer.Detail, offer.ExpiresAt is { } expires ? $"Expires {Format.MonthDay(expires)}." : null }
-            .Where(part => !string.IsNullOrEmpty(part)));
-        var stack = new StackPanel { Children = { Kit.Caps(offer.Title, Theme.Go, 12.5) } };
-        if (detail.Length > 0) stack.Children.Add(Spaced(Kit.Body(detail), 2));
-        return (FrameworkElement)Kit.DashedTile(stack, Theme.Go);
     }
 
     private static FrameworkElement NotReported(ProviderId id) =>
@@ -347,9 +339,10 @@ static class PanelBuilder
         return grid;
     }
 
-    private static FrameworkElement Footer(string message)
+    private static FrameworkElement Footer(string message, Action<ThemeChoice> setTheme)
     {
-        var grid = Kit.Columns(new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto));
+        var grid = Kit.Columns(new GridLength(1, GridUnitType.Auto), new GridLength(1, GridUnitType.Star), new GridLength(1, GridUnitType.Auto));
+        grid.Children.Add(Kit.Place(ThemeSwitch(Settings.SelectedTheme, setTheme), 0));
         var note = new TextBlock
         {
             Text = message,
@@ -357,18 +350,85 @@ static class PanelBuilder
             FontSize = 11,
             Foreground = Theme.Warn,
             TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
             ToolTip = message.Length > 0 ? message : null
         };
-        grid.Children.Add(Kit.Place(note, 0));
+        grid.Children.Add(Kit.Place(note, 1));
         grid.Children.Add(Kit.Place(new TextBlock
         {
             Text = $"v{AppInfo.Version}",
             FontFamily = Theme.Label,
             FontSize = 11,
             Foreground = Theme.Faint,
+            VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 0, 0)
-        }, 1));
-        grid.Margin = new Thickness(0, 8, 0, 0);
+        }, 2));
+        grid.Margin = new Thickness(0, Gap, 0, 0);
         return grid;
+    }
+
+    private static FrameworkElement ThemeSwitch(ThemeChoice current, Action<ThemeChoice> onSelect)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var choice in new[] { ThemeChoice.Light, ThemeChoice.Auto, ThemeChoice.Dark })
+        {
+            var isOn = choice == current;
+            var button = new Button
+            {
+                Template = Theme.ButtonTemplate,
+                Content = ThemeIcon(choice, isOn ? Theme.Background : Theme.Dim),
+                Background = isOn ? Theme.Ink : Brushes.Transparent,
+                BorderBrush = Brushes.Transparent,
+                BorderThickness = new Thickness(1.5),
+                Width = 30,
+                Height = 24,
+                Margin = new Thickness(choice == ThemeChoice.Light ? 0 : 2, 0, 0, 0),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                FocusVisualStyle = null,
+                ToolTip = $"{choice} theme"
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{choice} theme");
+            button.Click += (_, _) => onSelect(choice);
+            row.Children.Add(button);
+        }
+        return new Border
+        {
+            Background = Theme.Tile,
+            CornerRadius = new CornerRadius(99),
+            Padding = new Thickness(3),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = row
+        };
+    }
+
+    private static UIElement ThemeIcon(ThemeChoice choice, Brush brush)
+    {
+        var icon = new Grid { Width = 14, Height = 14 };
+        switch (choice)
+        {
+            case ThemeChoice.Light:
+                icon.Children.Add(new Path
+                {
+                    Data = Geometry.Parse("M7,0.8 L7,2.4 M7,11.6 L7,13.2 M0.8,7 L2.4,7 M11.6,7 L13.2,7 M2.6,2.6 L3.7,3.7 M10.3,10.3 L11.4,11.4 M2.6,11.4 L3.7,10.3 M10.3,3.7 L11.4,2.6"),
+                    Stroke = brush,
+                    StrokeThickness = 1.4,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round
+                });
+                icon.Children.Add(new Ellipse { Width = 6, Height = 6, Fill = brush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+                break;
+            case ThemeChoice.Auto:
+                icon.Children.Add(new Ellipse { Width = 12, Height = 12, Stroke = brush, StrokeThickness = 1.4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+                icon.Children.Add(new Path { Data = Geometry.Parse("M7,1.7 A5.3,5.3 0 0 0 7,12.3 Z"), Fill = brush });
+                break;
+            default:
+                icon.Children.Add(new Path { Data = Geometry.Parse("M8.6,1.2 A6,6 0 1 0 12.8,9.4 A4.6,4.6 0 0 1 8.6,1.2 Z"), Fill = brush });
+                break;
+        }
+        return icon;
     }
 }

@@ -146,7 +146,7 @@ static class GeminiParser
             meters.Add(new Meter("today", "Today", subMeters.Max(meter => meter.Utilization), resetsAt, null, subMeters));
         }
 
-        return new ProviderSnapshot(tier, null, meters, Array.Empty<InfoRow>(), OfferScanner.Find(new JsonNode?[] { quota }, now), now);
+        return new ProviderSnapshot(tier, null, meters, Array.Empty<InfoRow>(), now);
     }
 
     public static string? TierName(JsonObject json)
