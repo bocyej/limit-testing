@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.1] - 2026-12-11
+### Added
+- Mac build also makes a .dmg; Windows build names the exe with the version
+- Uninstall scripts for Mac and Windows
+### Changed
+- Thicker robot icon lines
+- Windows tray icon has a soft outline so it shows on any taskbar
+### Fixed
+- Mac no longer keeps asking for keychain access to read the Claude sign-in
+- Windows build finds the version even when only the windows folder is copied
+
 ## [2.1.0] - 2026-12-09
 ### Added
 - Light theme

@@ -33,7 +33,7 @@ enum RobotIcon {
     }()
 
     private static func stroke(_ path: NSBezierPath) {
-        path.lineWidth = 1.4
+        path.lineWidth = 1.9
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
         path.stroke()

@@ -9,15 +9,17 @@
 ## Build and install on Mac
 
 ```bash
-cd LimitTesting
+cd limit_testing
 chmod +x build.sh
 ./build.sh
-open "build/Limit Testing.app"
+open build/LimitTesting-2.1.1.dmg
 ```
+
+The build makes `build/Limit Testing.app` and a disk image, `build/LimitTesting-<version>.dmg`. The disk image holds the app, a shortcut to Applications and `Uninstall.command`.
 
 The build downloads the Space Mono font from the Google Fonts repository the first time. Without an internet connection the app uses the system monospaced font instead.
 
-To keep the app, drag `build/Limit Testing.app` into `/Applications`. To open it at login: System Settings > General > Login Items > click + and choose Limit Testing.
+To install, open the disk image and drag Limit Testing onto Applications. To open it at login: System Settings > General > Login Items > click + and choose Limit Testing.
 
 For a universal (Apple silicon and Intel) build, which needs full Xcode:
 
@@ -33,7 +35,7 @@ SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./build.sh
 
 ## Windows
 
-The Windows version lives in `windows/`.
+The Windows version lives in `windows/`, but it also needs the `VERSION` file at the top of the project. Copy the whole `limit_testing` folder to the PC, not just `windows`. If `VERSION` is missing, the build uses the version written in `windows/LimitTesting.Windows.csproj` and says so.
 
 ### Requirements
 
@@ -46,14 +48,23 @@ The Windows version lives in `windows/`.
 In PowerShell:
 
 ```powershell
-cd LimitTesting\windows
+cd limit_testing\windows
 .\build.ps1
-..\build\windows\LimitTesting.exe
+..\build\windows\LimitTesting-2.1.1.exe
 ```
+
+The build puts `LimitTesting-<version>.exe`, `Uninstall.cmd` and `Uninstall.ps1` in `build\windows`. You can move that folder anywhere.
 
 To build an exe that runs without .NET installed (larger file): `.\build.ps1 -SelfContained`. If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process Bypass` first.
 
 If the robot is hidden, click the arrow in the notification area and drag it onto the taskbar.
+
+## Uninstall
+
+The uninstall scripts ask before removing anything. They remove the app, its settings and its open-at-login entry, and leave your Claude, ChatGPT, Gemini and Copilot sign-ins alone.
+
+- Mac: double-click `Uninstall.command` in the disk image, or run `Resources/Uninstall.command`. Remove Limit Testing from Login Items yourself if you added it.
+- Windows: double-click `Uninstall.cmd` next to the exe.
 
 ## Signing in
 
@@ -66,7 +77,7 @@ Limit Testing has no sign-in of its own. It reads the sign-in each tool already 
 | Gemini | `gemini`, choosing Login with Google | `~/.gemini/oauth_creds.json` | `%USERPROFILE%\.gemini\oauth_creds.json` |
 | Copilot | Copilot in your editor, or `gh auth login` | `~/.config/github-copilot/`, or `gh auth token` | `%LOCALAPPDATA%\github-copilot\`, or `gh auth token` |
 
-On the Mac, the first launch asks whether Limit Testing may use the "Claude Code-credentials" keychain item. Choose Always Allow. An ad-hoc signed build counts as a new app each time you rebuild it, so macOS asks again after each rebuild; signing with a Developer ID avoids this.
+On the Mac, the app reads the "Claude Code-credentials" keychain item through Apple's `security` tool, the same way Claude Code saves it, so macOS normally doesn't ask. If it does ask about `security`, choose Always Allow once; that answer stays even after you rebuild Limit Testing.
 
 Gemini sign-ins expire after about an hour. The app renews them in memory using the installed Gemini CLI and never writes to its files.
 

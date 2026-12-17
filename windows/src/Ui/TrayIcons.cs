@@ -17,33 +17,46 @@ static class TrayIcons
             graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
             graphics.ScaleTransform(size / 18f, size / 18f);
             var color = lightTaskbar ? Color.FromArgb(255, 28, 28, 30) : Color.White;
-            using var pen = new Pen(color, 1.5f)
+            var outline = lightTaskbar ? Color.FromArgb(153, 255, 255, 255) : Color.FromArgb(115, 0, 0, 0);
+            using (var outlinePen = RoundPen(outline, 3.5f))
             {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round,
-                LineJoin = LineJoin.Round
-            };
-
-            graphics.DrawLine(pen, 6.5f, 4.5f, 6.5f, 1.6f);
-            graphics.DrawLine(pen, 11.5f, 4.5f, 11.5f, 1.6f);
-
-            var saved = graphics.Save();
-            graphics.SetClip(new RectangleF(0, 0, 18, 7.1f));
-            graphics.SetClip(new RectangleF(0, 10.9f, 18, 7.1f), CombineMode.Union);
-            using (var head = Rounded(new RectangleF(3.5f, 4.5f, 11, 11), 2.5f))
-            {
-                graphics.DrawPath(pen, head);
+                Draw(graphics, outlinePen);
             }
-            graphics.Restore(saved);
-
-            using (var goggle = Rounded(new RectangleF(1.5f, 7.1f, 15, 3.8f), 1f))
+            using (var pen = RoundPen(color, 1.9f))
             {
-                graphics.DrawPath(pen, goggle);
+                Draw(graphics, pen);
             }
-            graphics.DrawLine(pen, 7f, 13.2f, 11f, 13.2f);
         }
         handle = bitmap.GetHicon();
         return Icon.FromHandle(handle);
+    }
+
+    private static Pen RoundPen(Color color, float width) => new(color, width)
+    {
+        StartCap = LineCap.Round,
+        EndCap = LineCap.Round,
+        LineJoin = LineJoin.Round
+    };
+
+    private static void Draw(Graphics graphics, Pen pen)
+    {
+        graphics.DrawLine(pen, 6.5f, 4.5f, 6.5f, 1.6f);
+        graphics.DrawLine(pen, 11.5f, 4.5f, 11.5f, 1.6f);
+
+        var saved = graphics.Save();
+        graphics.SetClip(new RectangleF(0, 0, 18, 7.1f));
+        graphics.SetClip(new RectangleF(0, 10.9f, 18, 7.1f), CombineMode.Union);
+        using (var head = Rounded(new RectangleF(3.5f, 4.5f, 11, 11), 2.5f))
+        {
+            graphics.DrawPath(pen, head);
+        }
+        graphics.Restore(saved);
+
+        using (var goggle = Rounded(new RectangleF(1.5f, 7.1f, 15, 3.8f), 1f))
+        {
+            graphics.DrawPath(pen, goggle);
+        }
+        graphics.DrawLine(pen, 7f, 13.2f, 11f, 13.2f);
     }
 
     private static GraphicsPath Rounded(RectangleF rect, float radius)

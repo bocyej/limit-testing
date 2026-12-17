@@ -51,4 +51,16 @@ fi
 
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP_DIR"
 
+DMG_STAGE="build/dmg"
+DMG_PATH="build/LimitTesting-${VERSION}.dmg"
+rm -rf "$DMG_STAGE" "$DMG_PATH"
+mkdir -p "$DMG_STAGE"
+ditto "$APP_DIR" "$DMG_STAGE/${APP_NAME}.app"
+ln -s /Applications "$DMG_STAGE/Applications"
+cp Resources/Uninstall.command "$DMG_STAGE/Uninstall.command"
+chmod +x "$DMG_STAGE/Uninstall.command"
+hdiutil create -volname "${APP_NAME} ${VERSION}" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH" > /dev/null
+rm -rf "$DMG_STAGE"
+
 echo "Built $APP_DIR (v$VERSION)"
+echo "Built $DMG_PATH"
