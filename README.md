@@ -6,7 +6,7 @@ Limit Testing is a small menu bar app for macOS and tray app for Windows that sh
 
 Click the robot to see each service's plan, its renewal or reset date, and how much of each usage limit you've used and when it resets. Pick a light, dark or automatic theme from the switch at the bottom. It works with the sign-ins your AI tools have already saved on your computer, so there's no separate account or login, and each service's usage is fetched only from that service.
 
-## Install
+## Installation
 
 Download the latest version from the [Releases page](https://github.com/bocyej/limit-testing/releases/latest).
 
@@ -29,26 +29,28 @@ Needs 64-bit Windows 10 (1809) or later. There's nothing else to install.
 
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. If you don't see the robot, click the arrow in the notification area and drag it onto the taskbar.
 
-## macOS
+## Preview
 
-### One plan
+### macOS
+
+#### One plan
 
 | Light | Dark |
 | :---: | :---: |
 | <img src="Assets/Screenshots/macos-claude-light.png" alt="Limit Testing on macOS showing Claude usage in the light theme" width="400"> | <img src="Assets/Screenshots/macos-claude-dark.png" alt="Limit Testing on macOS showing Claude usage in the dark theme" width="400"> |
 
-### Multiple plans
+#### Multiple plans
 
 <img src="Assets/Screenshots/macos-multiple-plans.png" alt="Limit Testing on macOS with tabs for Claude, ChatGPT, Gemini and Copilot" width="400">
 
-## Windows
+### Windows
 
-### One plan
+#### One plan
 
 | Light | Dark |
 | :---: | :---: |
 | <img src="Assets/Screenshots/windows-claude-light.png" alt="Limit Testing on Windows showing Claude usage in the light theme" width="400"> | <img src="Assets/Screenshots/windows-claude-dark.png" alt="Limit Testing on Windows showing Claude usage in the dark theme" width="400"> |
 
-### Multiple plans
+#### Multiple plans
 
 <img src="Assets/Screenshots/windows-multiple-plans.png" alt="Limit Testing on Windows with tabs for Claude, ChatGPT, Gemini and Copilot" width="560">
