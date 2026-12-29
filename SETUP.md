@@ -12,7 +12,7 @@
 cd limit_testing
 chmod +x build.sh
 ./build.sh
-open build/LimitTesting-2.1.2.dmg
+open build/LimitTesting-2.1.3.dmg
 ```
 
 The build makes `build/Limit Testing.app` and a disk image, `build/LimitTesting-<version>.dmg`. The disk image holds the app, a shortcut to Applications and `Uninstall.command`.
@@ -50,7 +50,7 @@ In PowerShell:
 ```powershell
 cd limit_testing\windows
 .\build.ps1
-..\build\windows\LimitTesting-2.1.2.exe
+..\build\windows\LimitTesting-2.1.3.exe
 ```
 
 The build puts `LimitTesting-<version>.exe`, `Uninstall.cmd` and `Uninstall.ps1` in `build\windows`. You can move that folder anywhere.
@@ -88,8 +88,8 @@ The app reads the renewal date from your Claude account when it's available. If 
 Mac:
 
 ```bash
-defaults write app.limittesting.mac renewalDay -int 19
-defaults delete app.limittesting.mac renewalDay
+defaults write dev.bocyej.limittesting renewalDay -int 19
+defaults delete dev.bocyej.limittesting renewalDay
 ```
 
 Windows:

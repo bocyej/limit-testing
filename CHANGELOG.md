@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.3] - 2026-12-29
+### Changed
+- Update Mac bundle ID; the theme and renewal day go back to their defaults after updating
+- Mac uninstaller also removes settings saved under the old bundle ID
+
 ## [2.1.2] - 2026-12-29
 ### Added
 - Screenshots of the Mac and Windows apps in the README

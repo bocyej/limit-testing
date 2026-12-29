@@ -9,7 +9,7 @@
     <key>CFBundleExecutable</key>
     <string>LimitTesting</string>
     <key>CFBundleIdentifier</key>
-    <string>app.limittesting.mac</string>
+    <string>dev.bocyej.limittesting</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>

@@ -3,7 +3,7 @@ set -u
 
 APP_NAME="Limit Testing"
 EXECUTABLE="LimitTesting"
-BUNDLE_ID="app.limittesting.mac"
+BUNDLE_IDS=("dev.bocyej.limittesting" "app.limittesting.mac")
 
 echo "This removes ${APP_NAME} and its settings from this Mac."
 echo "Your Claude, ChatGPT, Gemini and Copilot sign-ins are not touched."
@@ -24,13 +24,15 @@ for dir in "/Applications" "$HOME/Applications"; do
     fi
 done
 
-if defaults read "$BUNDLE_ID" > /dev/null 2>&1; then
-    defaults delete "$BUNDLE_ID" > /dev/null 2>&1 && echo "Removed settings"
-fi
-rm -f "$HOME/Library/Preferences/${BUNDLE_ID}.plist"
-rm -rf "$HOME/Library/Caches/${BUNDLE_ID}" \
-       "$HOME/Library/HTTPStorages/${BUNDLE_ID}" \
-       "$HOME/Library/Saved Application State/${BUNDLE_ID}.savedState"
+for bundle_id in "${BUNDLE_IDS[@]}"; do
+    if defaults read "$bundle_id" > /dev/null 2>&1; then
+        defaults delete "$bundle_id" > /dev/null 2>&1 && echo "Removed settings"
+    fi
+    rm -f "$HOME/Library/Preferences/${bundle_id}.plist"
+    rm -rf "$HOME/Library/Caches/${bundle_id}" \
+           "$HOME/Library/HTTPStorages/${bundle_id}" \
+           "$HOME/Library/Saved Application State/${bundle_id}.savedState"
+done
 
 echo
 echo "${APP_NAME} is uninstalled."
