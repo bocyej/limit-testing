@@ -185,7 +185,7 @@ static class PanelBuilder
             BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1.5),
             Padding = new Thickness(0, 2, 6, 2),
-            Margin = new Thickness(-1, 4, 0, 0),
+            Margin = new Thickness(-1.5, 2.5, 0, -3.5),
             HorizontalAlignment = HorizontalAlignment.Left,
             Cursor = System.Windows.Input.Cursors.Hand,
             FocusVisualStyle = null,
@@ -203,12 +203,13 @@ static class PanelBuilder
         System.Windows.Automation.AutomationProperties.SetName(refresh, $"Refresh {ProviderInfo.Name(id)} usage");
         refresh.Click += (_, _) => onRefresh();
 
-        return Kit.Tile(new StackPanel { Children = { titleRow, refresh } });
+        return Kit.Tile(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { titleRow, refresh } });
     }
 
     private static FrameworkElement ValueTile(string label, string value) =>
         Kit.Tile(new StackPanel
         {
+            VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
                 Kit.Caps(label),

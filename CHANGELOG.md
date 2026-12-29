@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.2] - 2026-12-29
+### Added
+- Screenshots of the Mac and Windows apps in the README
+### Fixed
+- Text in the top row of tiles on Windows is vertically centered, matching the Mac
+
 ## [2.1.1] - 2026-12-11
 ### Added
 - Mac build also makes a .dmg; Windows build names the exe with the version
